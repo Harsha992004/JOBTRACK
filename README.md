@@ -1,39 +1,70 @@
-# JobTrack – Job Application Tracker
+# JobTrack 2.0 — Job Application Tracker
 
-A full-stack MERN application to track job applications.
+A full-stack MERN application for tracking job applications: dashboard analytics, search/filter/sort, status history, interview scheduling, follow-up reminders, CSV/Excel export, and a calendar view.
 
 ## Tech Stack
 
-- **Frontend:** React.js (Vite), Tailwind CSS, Recharts, Axios
-- **Backend:** Node.js, Express.js
-- **Database:** MongoDB Atlas (Mongoose)
+- **Frontend:** React 18, Vite, React Router 7, Tailwind CSS 4, Recharts, Axios
+- **Backend:** Node.js, Express 4, Mongoose 8
+- **Database:** MongoDB Atlas
+- **Security:** Helmet, CORS, `express-mongo-sanitize`, `express-rate-limit`
+- **Export:** `exceljs` (XLSX), built-in CSV generation
+- **Tests:** Vitest + Supertest (backend), Vitest + Testing Library (frontend), Playwright (E2E)
 
 ## Project Structure
 
 ```
-JobTrack/
-├── frontend/          # React + Vite app (port 5173)
-├── backend/           # Express API server (port 5000)
+JOB TRACK/
+├── backend/            # Express API (port 5000)
+│   ├── app.js          # Express app + middleware + routes
+│   ├── server.js       # Entry point, optional Mongo connect
+│   ├── models/Job.js   # Mongoose schema + indexes
+│   ├── routes/jobs.js  # /api/jobs endpoints
+│   └── tests/jobs.test.js
+├── frontend/           # React + Vite app (port 5173)
+│   ├── src/
+│   │   ├── api.js            # Axios client + field mapping
+│   │   ├── context/          # Global app state
+│   │   ├── pages/            # Dashboard, Applications, Detail, Calendar, Add/Edit
+│   │   ├── components/       # Charts, forms, dialogs, etc.
+│   │   └── test/             # Vitest unit tests
+│   ├── tests/e2e/jobtrack.spec.js
+│   ├── playwright.config.js
+│   └── vitest.config.js
 ├── .gitignore
 └── README.md
 ```
 
-## Getting Started
-
-### Prerequisites
+## Prerequisites
 
 - Node.js v18+
 - npm
-- MongoDB Atlas account (for database features later)
+- MongoDB Atlas account (required for job data features)
+
+## Getting Started
 
 ### Backend Setup
 
 ```bash
 cd backend
 npm install
-cp .env.example .env   # then fill in MONGO_URI (optional for now)
-npm run dev            # starts server with auto-reload on http://localhost:5000
+cp .env.example .env   # then fill in MONGO_URI
+npm run dev            # starts on http://localhost:5000 with auto-reload
 ```
+
+Backend environment variables (`backend/.env`):
+
+| Variable        | Description                                        | Example                                   |
+| --------------- | -------------------------------------------------- | ----------------------------------------- |
+| `PORT`          | API port                                           | `5000`                                    |
+| `MONGO_URI`     | MongoDB connection string                          | `mongodb+srv://user:pass@cluster/db`      |
+| `CORS_ORIGIN`   | Comma-separated allowed frontend origins           | `http://localhost:5173`                   |
+| `RATE_LIMIT_MAX`| Max API requests per 15 min per IP                 | `300`                                     |
+
+Notes:
+
+- The server starts even without `MONGO_URI` (health check works), but all `/api/jobs` endpoints need MongoDB.
+- `server.js` sets DNS servers to `8.8.8.8`/`1.1.1.1` to work around Atlas SRV lookup issues on some networks.
 
 ### Frontend Setup
 
@@ -44,24 +75,88 @@ cp .env.example .env   # VITE_API_URL points to the backend
 npm run dev            # starts Vite dev server on http://localhost:5173
 ```
 
+Frontend environment variables (`frontend/.env`):
+
+| Variable       | Description                  | Example                      |
+| -------------- | ---------------------------- | ---------------------------- |
+| `VITE_API_URL` | Backend API base URL         | `http://localhost:5000/api`  |
+
 ## API Endpoints
 
-| Method | Endpoint        | Description                          |
-| ------ | --------------- | ------------------------------------ |
-| GET    | `/api/health`   | Health check — returns API status    |
+Base URL: `http://localhost:5000/api`
 
-## Verification
+| Method | Endpoint              | Description                                                        |
+| ------ | --------------------- | ------------------------------------------------------------------ |
+| GET    | `/health`             | Health check — returns API status                                  |
+| GET    | `/jobs`               | List applications. Supports `q`, `status`, `source`, `priority`, `from`, `to`, `sort`, and opt-in `page`/`limit` pagination |
+| GET    | `/jobs/stats`         | Dashboard aggregates: `byStatus`, `monthly` (latest 12), `total`, `upcomingInterviews`, `followUpsDue`, `byCompany`, `bySource`, `byPriority` |
+| GET    | `/jobs/export`        | Export all applications — `?format=csv` (default) or `?format=xlsx` |
+| GET    | `/jobs/:id`           | Get a single application                                           |
+| POST   | `/jobs`               | Create an application (seeds `statusHistory`)                      |
+| PUT    | `/jobs/:id`           | Full update (all required fields)                                  |
+| PATCH  | `/jobs/:id`           | Partial update; changing `status` appends to `statusHistory` via `statusNote` |
+| DELETE | `/jobs/:id`           | Delete an application                                              |
 
-1. Start the backend: `cd backend && npm run dev`
-2. Test the API: open http://localhost:5000/api/health — you should see a JSON response with `"status": "ok"`.
-3. Start the frontend: `cd frontend && npm run dev`
-4. Open http://localhost:5173 — the page shows the API status fetched from the backend.
+Notes:
+
+- `GET /jobs` returns a plain array unless `page` is provided, then it returns `{ jobs, total, page, limit, totalPages }`.
+- Sortable fields are whitelisted: `applicationDate`, `companyName`, `jobRole`, `location`, `status`, `salary`, `createdAt`, `updatedAt`. Prefix with `-` for descending.
+- Client-sent `statusHistory`/`statusNote`/`_id`/`__v` are stripped server-side; status history is managed by the API.
+
+## Features
+
+- Dashboard: stat cards, status pie chart, monthly + weekly bar charts, funnel, top companies/sources/priority, rate analytics (success, interview conversion, response, win rate)
+- Applications: server-side search, filters (status/source/priority/date range), sorting, pagination, CSV/XLSX export
+- Detail page: status timeline + status updates, interview details, follow-up date, delete confirmation
+- Calendar view of interviews and follow-ups
+- Add/Edit form with validation, tags, interview and follow-up fields
+- Dark mode persisted in `localStorage`
+- Responsive layout, skeleton loading, error boundary, toast notifications
+
+## Testing
+
+### Backend
+
+```bash
+cd backend
+npm test        # Vitest + Supertest, mocks Mongoose — no DB needed
+```
+
+### Frontend unit tests
+
+```bash
+cd frontend
+npm test        # Vitest (excludes Playwright specs)
+npm run test:unit
+```
+
+### Playwright E2E
+
+E2E tests run against the real backend + MongoDB Atlas and create/delete one test application.
+
+```bash
+cd frontend
+npx playwright install chromium   # one-time browser install
+npm run test:e2e                  # auto-starts frontend on :5173; requires backend on :5000
+```
 
 ## Scripts
 
-| Folder    | Command         | Description                        |
-| --------- | --------------- | ---------------------------------- |
-| backend   | `npm run dev`   | Start server with `--watch`        |
-| backend   | `npm start`     | Start server                       |
-| frontend  | `npm run dev`   | Start Vite dev server              |
-| frontend  | `npm run build` | Production build to `dist/`        |
+| Folder    | Command            | Description                                  |
+| --------- | ------------------ | -------------------------------------------- |
+| backend   | `npm run dev`      | Start server with `--watch`                  |
+| backend   | `npm start`        | Start server                                 |
+| backend   | `npm test`         | Run Vitest/Supertest suite                   |
+| frontend  | `npm run dev`      | Start Vite dev server                        |
+| frontend  | `npm run build`    | Production build to `dist/`                  |
+| frontend  | `npm run preview`  | Preview production build                     |
+| frontend  | `npm test`         | Run Vitest unit tests                        |
+| frontend  | `npm run test:unit`| Run Vitest unit tests (same as `npm test`)   |
+| frontend  | `npm run test:e2e` | Run Playwright E2E suite                     |
+
+## Verification
+
+1. Start backend: `cd backend && npm run dev`
+2. Check API: open http://localhost:5000/api/health — should return `{"status":"ok",...}`
+3. Start frontend: `cd frontend && npm run dev`
+4. Open http://localhost:5173 — dashboard should load applications from the API
