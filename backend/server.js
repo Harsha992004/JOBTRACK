@@ -1,9 +1,7 @@
-import express from 'express';
-import cors from 'cors';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import dns from 'node:dns';
-import jobRoutes from './routes/jobs.js';
+import app from './app.js';
 
 // Workaround: a local DNS hijack (127.0.0.1) breaks mongodb+srv SRV lookups.
 // Point Node's resolver at public DNS so Atlas hostnames resolve.
@@ -11,24 +9,7 @@ dns.setServers(['8.8.8.8', '1.1.1.1']);
 
 dotenv.config();
 
-const app = express();
 const PORT = process.env.PORT || 5000;
-
-// Middleware
-app.use(cors());
-app.use(express.json());
-
-// Health-check endpoint
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    message: 'JobTrack API is running',
-    timestamp: new Date().toISOString(),
-  });
-});
-
-// Job application routes
-app.use('/api/jobs', jobRoutes);
 
 // Mask credentials in a MongoDB URI for safe logging
 const maskUri = (uri) => uri.replace(/:\/\/[^@]+@/, '://***:***@');
