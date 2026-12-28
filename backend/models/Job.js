@@ -1,5 +1,44 @@
 import mongoose from 'mongoose';
 
+const VALID_STATUSES = ['Applied', 'Interview', 'Selected', 'Rejected'];
+const VALID_JOB_TYPES = ['Full-time', 'Part-time', 'Contract', 'Internship', 'Remote'];
+const VALID_PRIORITIES = ['Low', 'Medium', 'High'];
+const VALID_INTERVIEW_MODES = ['Online', 'Phone', 'In-person', 'Technical', 'HR'];
+
+const statusHistoryEntrySchema = new mongoose.Schema(
+  {
+    status: {
+      type: String,
+      enum: VALID_STATUSES,
+      required: true,
+    },
+    changedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    note: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+  },
+  { _id: false }
+);
+
+const interviewSchema = new mongoose.Schema(
+  {
+    date: { type: Date, default: null },
+    mode: {
+      type: String,
+      enum: [...VALID_INTERVIEW_MODES, null],
+      default: null,
+    },
+    interviewer: { type: String, trim: true, default: '' },
+    notes: { type: String, trim: true, default: '' },
+  },
+  { _id: false }
+);
+
 const jobSchema = new mongoose.Schema(
   {
     companyName: {
@@ -24,7 +63,7 @@ const jobSchema = new mongoose.Schema(
     },
     jobType: {
       type: String,
-      enum: ['Full-time', 'Part-time', 'Contract', 'Internship', 'Remote'],
+      enum: VALID_JOB_TYPES,
       default: 'Full-time',
     },
     applicationDate: {
@@ -33,7 +72,7 @@ const jobSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['Applied', 'Interview', 'Selected', 'Rejected'],
+      enum: VALID_STATUSES,
       default: 'Applied',
     },
     jobUrl: {
@@ -50,8 +89,47 @@ const jobSchema = new mongoose.Schema(
       trim: true,
       default: '',
     },
+    // ---- JobTrack 2.0 fields (all optional — existing docs unaffected) ----
+    statusHistory: {
+      type: [statusHistoryEntrySchema],
+      default: [],
+    },
+    interview: {
+      type: interviewSchema,
+      default: () => ({}),
+    },
+    followUpDate: {
+      type: Date,
+      default: null,
+    },
+    source: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    priority: {
+      type: String,
+      enum: VALID_PRIORITIES,
+      default: 'Medium',
+    },
+    tags: {
+      type: [String],
+      default: [],
+    },
+    notes: {
+      type: String,
+      trim: true,
+      default: '',
+    },
   },
   { timestamps: true }
 );
+
+// Indexes for search, filtering, sorting and upcoming-interview queries
+jobSchema.index({ applicationDate: -1 });
+jobSchema.index({ status: 1 });
+jobSchema.index({ followUpDate: 1 });
+jobSchema.index({ 'interview.date': 1 });
+jobSchema.index({ companyName: 'text', jobRole: 'text', location: 'text' });
 
 export default mongoose.model('Job', jobSchema);
