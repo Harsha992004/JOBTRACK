@@ -137,8 +137,15 @@ E2E tests run against the real backend + MongoDB Atlas and create/delete one tes
 ```bash
 cd frontend
 npx playwright install chromium   # one-time browser install
-npm run test:e2e                  # auto-starts frontend on :5173; requires backend on :5000
+npm run test:e2e
 ```
+
+`npm run test:e2e` automatically starts both servers:
+
+- **Frontend** on `:5173` (reuses an already-running dev server if present)
+- **Backend** on `:5000` via `npm start` — Playwright always starts its own backend (`reuseExistingServer: false`) so a dev server pointed at production data is never reused
+
+The backend is launched with `MONGO_URI` rewritten to an isolated **`jobtrack-e2e`** database, derived from `backend/.env` at runtime — credentials are never stored in source files, and the suite never touches the `jobtrack` database. Make sure no other process is using port `5000` before running E2E.
 
 ## Scripts
 
