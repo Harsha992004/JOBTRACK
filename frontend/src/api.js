@@ -34,6 +34,7 @@ export const toFrontend = (job) => ({
   priority: job.priority || 'Medium',
   tags: job.tags || [],
   notes: job.notes || '',
+  email: job.email || '',
   followUpDate: job.followUpDate ? job.followUpDate.slice(0, 10) : '',
   interview: mapInterview(job.interview),
   statusHistory: job.statusHistory || [],
@@ -54,6 +55,7 @@ export const toBackend = (app) => ({
   priority: app.priority || 'Medium',
   tags: Array.isArray(app.tags) ? app.tags : [],
   notes: app.notes || '',
+  email: app.email || '',
   followUpDate: app.followUpDate || null,
   interview: app.interview?.date
     ? {
@@ -78,7 +80,7 @@ export const toBackendPartial = (partial) => {
   for (const [fe, be] of Object.entries(map)) {
     if (partial[fe] !== undefined) out[be] = partial[fe] || null;
   }
-  for (const f of ['location', 'salary', 'jobType', 'status', 'description', 'source', 'priority', 'notes']) {
+  for (const f of ['location', 'salary', 'jobType', 'status', 'description', 'source', 'priority', 'notes', 'email']) {
     if (partial[f] !== undefined) out[f] = partial[f];
   }
   if (partial.tags !== undefined) out.tags = Array.isArray(partial.tags) ? partial.tags : [];

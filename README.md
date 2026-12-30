@@ -60,11 +60,17 @@ Backend environment variables (`backend/.env`):
 | `MONGO_URI`     | MongoDB connection string                          | `mongodb+srv://user:pass@cluster/db`      |
 | `CORS_ORIGIN`   | Comma-separated allowed frontend origins           | `http://localhost:5173`                   |
 | `RATE_LIMIT_MAX`| Max API requests per 15 min per IP                 | `300`                                     |
+| `SMTP_HOST`     | SMTP server for reminder emails                    | `smtp.gmail.com`                          |
+| `SMTP_PORT`     | SMTP port (`465` = SSL, otherwise STARTTLS)        | `587`                                     |
+| `SMTP_USER`     | SMTP login (also used as `EMAIL_FROM` fallback)    | `you@gmail.com`                           |
+| `SMTP_PASS`     | SMTP password / app password                       | `xxxx xxxx xxxx xxxx`                     |
+| `EMAIL_FROM`    | Sender address shown on reminder emails            | `JobTrack <you@gmail.com>`                |
 
 Notes:
 
 - The server starts even without `MONGO_URI` (health check works), but all `/api/jobs` endpoints need MongoDB.
 - `server.js` sets DNS servers to `8.8.8.8`/`1.1.1.1` to work around Atlas SRV lookup issues on some networks.
+- **Email reminders:** applications can store an `email` address. A scheduler checks hourly (and once ~30s after boot) for interviews/follow-ups happening *tomorrow* and emails a reminder to that address. Reminders are skipped unless `SMTP_USER` + `SMTP_PASS` are set, and each reminder is sent at most once per event (tracked in the job's `reminderLog`). For Gmail, use an [App Password](https://myaccount.google.com/apppasswords), not your login password.
 
 ### Frontend Setup
 
