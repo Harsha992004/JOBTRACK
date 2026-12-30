@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import dns from 'node:dns';
 import app from './app.js';
+import { startReminderScheduler } from './utils/reminders.js';
 
 // Workaround: a local DNS hijack (127.0.0.1) breaks mongodb+srv SRV lookups.
 // Point Node's resolver at public DNS so Atlas hostnames resolve.
@@ -39,7 +40,9 @@ const connectDB = async () => {
 
 const server = app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
-  connectDB();
+  connectDB().then(() => {
+    if (process.env.MONGO_URI) startReminderScheduler();
+  });
 });
 
 server.on('error', (err) => {

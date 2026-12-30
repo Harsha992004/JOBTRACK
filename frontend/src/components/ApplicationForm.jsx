@@ -17,6 +17,7 @@ const EMPTY_FORM = {
   priority: 'Medium',
   tags: [],
   notes: '',
+  email: '',
   followUpDate: '',
   interview: { ...EMPTY_INTERVIEW },
 };
@@ -57,6 +58,7 @@ function ApplicationForm({ initial, onSubmit, onCancel }) {
     if (!form.role.trim()) errs.role = 'Job role is required';
     if (!form.location.trim()) errs.location = 'Location is required';
     if (!form.appliedDate) errs.appliedDate = 'Application date is required';
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = 'Enter a valid email address';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -134,6 +136,11 @@ function ApplicationForm({ initial, onSubmit, onCancel }) {
           <select className={inputCls} value={form.priority} onChange={set('priority')}>
             {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
           </select>
+        </div>
+        <div>
+          <label className={labelCls}>Email <span className="text-slate-400 font-normal">(for interview/follow-up reminders)</span></label>
+          <input type="email" className={inputCls} placeholder="you@example.com" value={form.email} onChange={set('email')} />
+          {errors.email && <p className="mt-1 text-xs text-red-500">{errors.email}</p>}
         </div>
         <div>
           <label className={labelCls}>Follow-up Date</label>

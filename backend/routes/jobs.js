@@ -13,6 +13,8 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const isValidDate = (v) => v !== undefined && v !== null && v !== '' && !isNaN(new Date(v).getTime());
 
+const isValidEmail = (v) => v === undefined || v === null || v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
 const handleValidationError = (res, err) => {
   if (err instanceof mongoose.Error.ValidationError) {
     return res.status(400).json({
@@ -24,7 +26,7 @@ const handleValidationError = (res, err) => {
 };
 
 // Fields the client may never write directly — managed server-side
-const SERVER_MANAGED_FIELDS = ['statusHistory', 'statusNote', '_id', '__v'];
+const SERVER_MANAGED_FIELDS = ['statusHistory', 'statusNote', 'reminderLog', '_id', '__v'];
 
 const sanitizeBody = (body) => {
   const clean = { ...body };
@@ -34,7 +36,7 @@ const sanitizeBody = (body) => {
 
 // Validate request body for create/full update (all required fields must be present)
 const validateJob = (req, res, next) => {
-  const { companyName, jobRole, location, applicationDate, jobType, status, jobUrl, priority, followUpDate, interview } = req.body;
+  const { companyName, jobRole, location, applicationDate, jobType, status, jobUrl, priority, followUpDate, interview, email } = req.body;
   const errors = [];
 
   if (!companyName || !companyName.trim()) errors.push('companyName is required');
@@ -56,6 +58,7 @@ const validateJob = (req, res, next) => {
     errors.push(`interview.mode must be one of: ${VALID_INTERVIEW_MODES.join(', ')}`);
   if (interview?.date && !isValidDate(interview.date))
     errors.push('interview.date must be a valid date');
+  if (!isValidEmail(email)) errors.push('email must be a valid email address');
 
   if (errors.length) {
     return res.status(400).json({ message: 'Validation failed', errors });
@@ -65,7 +68,7 @@ const validateJob = (req, res, next) => {
 
 // Validate partial update — only check fields that are present
 const validatePatch = (req, res, next) => {
-  const { jobType, status, jobUrl, priority, followUpDate, applicationDate, interview, tags } = req.body;
+  const { jobType, status, jobUrl, priority, followUpDate, applicationDate, interview, tags, email } = req.body;
   const errors = [];
 
   if (applicationDate !== undefined && !isValidDate(applicationDate))
@@ -86,6 +89,7 @@ const validatePatch = (req, res, next) => {
     errors.push('interview.date must be a valid date');
   if (tags !== undefined && !Array.isArray(tags))
     errors.push('tags must be an array of strings');
+  if (!isValidEmail(email)) errors.push('email must be a valid email address');
 
   if (errors.length) {
     return res.status(400).json({ message: 'Validation failed', errors });

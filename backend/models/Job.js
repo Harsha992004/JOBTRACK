@@ -39,6 +39,21 @@ const interviewSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// Record of reminder emails already sent — prevents duplicate sends
+const reminderLogEntrySchema = new mongoose.Schema(
+  {
+    type: {
+      type: String,
+      enum: ['interview', 'followup'],
+      required: true,
+    },
+    // Local date (YYYY-MM-DD) the reminder was for
+    forDate: { type: String, required: true },
+    sentAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const jobSchema = new mongoose.Schema(
   {
     companyName: {
@@ -120,6 +135,20 @@ const jobSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: '',
+    },
+    // ---- Email reminders (JobTrack notifications) ----
+    email: {
+      type: String,
+      trim: true,
+      default: '',
+      validate: {
+        validator: (v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+        message: 'Email must be a valid email address',
+      },
+    },
+    reminderLog: {
+      type: [reminderLogEntrySchema],
+      default: [],
     },
   },
   { timestamps: true }
